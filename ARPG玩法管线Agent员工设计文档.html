@@ -1,0 +1,2466 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ARPG 玩法管线 × Agent员工体系设计文档</title>
+    <style>
+        :root {
+            --primary: #1a1a2e;
+            --secondary: #16213e;
+            --accent: #e94560;
+            --accent2: #0f3460;
+            --text: #eaeaea;
+            --text-muted: #a0a0a0;
+            --bg: #0f0f1a;
+            --card-bg: #1a1a2e;
+            --border: #2a2a4a;
+            --success: #4ade80;
+            --warning: #fbbf24;
+            --danger: #ef4444;
+            --info: #60a5fa;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'PingFang SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.8;
+            font-size: 15px;
+        }
+
+        /* 导航栏 */
+        .navbar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            background: rgba(15, 15, 26, 0.95);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border);
+            padding: 0 24px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            z-index: 1000;
+        }
+
+        .navbar-brand {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--accent);
+        }
+
+        .navbar-meta {
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        /* 侧边栏 */
+        .sidebar {
+            position: fixed;
+            left: 0;
+            top: 60px;
+            bottom: 0;
+            width: 260px;
+            background: var(--card-bg);
+            border-right: 1px solid var(--border);
+            overflow-y: auto;
+            padding: 20px 0;
+        }
+
+        .sidebar-section {
+            padding: 16px 20px;
+        }
+
+        .sidebar-title {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-muted);
+            margin-bottom: 12px;
+        }
+
+        .sidebar-nav {
+            list-style: none;
+        }
+
+        .sidebar-nav a {
+            display: block;
+            padding: 8px 20px;
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 14px;
+            transition: all 0.2s;
+            border-left: 3px solid transparent;
+        }
+
+        .sidebar-nav a:hover,
+        .sidebar-nav a.active {
+            background: rgba(233, 69, 96, 0.1);
+            color: var(--accent);
+            border-left-color: var(--accent);
+        }
+
+        .sidebar-nav .section-label {
+            font-size: 12px;
+            color: var(--text-muted);
+            padding: 12px 20px 6px;
+            margin-top: 8px;
+        }
+
+        /* 主内容区 */
+        .main-content {
+            margin-left: 260px;
+            padding: 40px 60px 80px;
+            max-width: 1000px;
+        }
+
+        /* 封面 */
+        .doc-header {
+            padding: 60px 0 40px;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 60px;
+        }
+
+        .doc-version {
+            display: inline-block;
+            background: var(--accent);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            font-size: 42px;
+            font-weight: 800;
+            margin-bottom: 16px;
+            background: linear-gradient(135deg, #fff 0%, #a0a0a0 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .doc-meta {
+            display: flex;
+            gap: 24px;
+            flex-wrap: wrap;
+            color: var(--text-muted);
+            font-size: 14px;
+        }
+
+        .doc-meta span {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        /* 标题样式 */
+        h2 {
+            font-size: 28px;
+            font-weight: 700;
+            margin: 60px 0 24px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid var(--accent);
+            display: inline-block;
+        }
+
+        h3 {
+            font-size: 20px;
+            font-weight: 600;
+            margin: 40px 0 16px;
+            color: #fff;
+        }
+
+        h4 {
+            font-size: 16px;
+            font-weight: 600;
+            margin: 24px 0 12px;
+            color: var(--text);
+        }
+
+        /* 章节标题装饰 */
+        .section-num {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 32px;
+            height: 32px;
+            background: var(--accent);
+            color: white;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 700;
+            margin-right: 12px;
+        }
+
+        /* 目标卡片 */
+        .objectives {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin: 24px 0;
+        }
+
+        .objective-card {
+            background: linear-gradient(135deg, var(--card-bg) 0%, var(--secondary) 100%);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            text-align: center;
+        }
+
+        .objective-icon {
+            font-size: 32px;
+            margin-bottom: 12px;
+        }
+
+        .objective-title {
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .objective-desc {
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        /* AI员工卡片 */
+        .ai-team {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin: 24px 0;
+        }
+
+        .ai-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            transition: all 0.3s;
+        }
+
+        .ai-card:hover {
+            border-color: var(--accent);
+            transform: translateY(-4px);
+        }
+
+        .ai-card.priority-high {
+            border-color: var(--accent);
+            background: linear-gradient(135deg, var(--card-bg) 0%, rgba(233, 69, 96, 0.1) 100%);
+        }
+
+        .ai-avatar {
+            width: 56px;
+            height: 56px;
+            background: linear-gradient(135deg, var(--accent2) 0%, var(--accent) 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            margin: 0 auto 12px;
+        }
+
+        .ai-name {
+            font-weight: 700;
+            font-size: 16px;
+            margin-bottom: 4px;
+        }
+
+        .ai-role {
+            font-size: 12px;
+            color: var(--accent);
+            margin-bottom: 8px;
+        }
+
+        .ai-stage {
+            font-size: 11px;
+            color: var(--text-muted);
+            background: var(--secondary);
+            padding: 4px 8px;
+            border-radius: 12px;
+            display: inline-block;
+        }
+
+        .ai-desc {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 12px;
+            text-align: left;
+        }
+
+        /* 团队架构表格 */
+        .team-section {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+            margin: 24px 0;
+        }
+
+        .team-section-header {
+            padding: 16px 20px;
+            font-weight: 600;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .team-section-header.human {
+            background: linear-gradient(90deg, rgba(74, 222, 128, 0.2) 0%, transparent 100%);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .team-section-header.ai {
+            background: linear-gradient(90deg, rgba(96, 165, 250, 0.2) 0%, transparent 100%);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .team-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            gap: 12px;
+            padding: 16px 20px;
+        }
+
+        .team-role {
+            text-align: center;
+            padding: 12px 8px;
+            background: var(--secondary);
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+
+        .team-role-icon {
+            font-size: 24px;
+            margin-bottom: 6px;
+        }
+
+        .team-role-name {
+            font-weight: 600;
+            font-size: 13px;
+            margin-bottom: 4px;
+        }
+
+        .team-role-count {
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .team-role.human {
+            border-color: var(--success);
+        }
+
+        .team-role.ai {
+            border-color: var(--info);
+            background: rgba(96, 165, 250, 0.05);
+        }
+
+        /* 人机协作矩阵 */
+        .collab-matrix {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 16px 0;
+        }
+
+        .collab-matrix th {
+            background: var(--secondary);
+            padding: 12px 16px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 13px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .collab-matrix td {
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border);
+            font-size: 14px;
+            white-space: nowrap;
+        }
+
+        .collab-matrix tr:hover td {
+            background: rgba(233, 69, 96, 0.05);
+        }
+
+        .tag-human {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 10px;
+            background: rgba(74, 222, 128, 0.2);
+            color: var(--success);
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .tag-ai {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 10px;
+            background: rgba(96, 165, 250, 0.2);
+            color: var(--info);
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .collab-flow {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .collab-arrow {
+            color: var(--accent);
+            font-weight: bold;
+        }
+
+        /* 流程图 */
+        .pipeline-flow {
+            margin: 32px 0;
+        }
+
+        .pipeline-stage {
+            display: flex;
+            align-items: stretch;
+            margin-bottom: 8px;
+        }
+
+        .stage-box {
+            flex: 1;
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 16px 20px;
+            position: relative;
+            min-width: 180px;
+        }
+
+        .stage-box.active {
+            border-color: var(--accent);
+            background: linear-gradient(135deg, var(--card-bg) 0%, rgba(233, 69, 96, 0.1) 100%);
+        }
+
+        .stage-num {
+            position: absolute;
+            top: -10px;
+            left: 16px;
+            background: var(--accent);
+            color: white;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 10px;
+        }
+
+        .stage-name {
+            font-weight: 600;
+            font-size: 14px;
+            margin-bottom: 4px;
+        }
+
+        .stage-output {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .stage-ai {
+            font-size: 11px;
+            color: var(--info);
+            margin-top: 6px;
+        }
+
+        .stage-arrow {
+            display: flex;
+            align-items: center;
+            padding: 0 12px;
+            color: var(--accent);
+            font-size: 20px;
+        }
+
+        /* 流程步骤 */
+        .steps {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            margin: 24px 0;
+        }
+
+        .step {
+            display: flex;
+            align-items: flex-start;
+            gap: 16px;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .step:last-child {
+            border-bottom: none;
+        }
+
+        .step-num {
+            width: 28px;
+            height: 28px;
+            background: var(--accent);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        .step-content {
+            flex: 1;
+        }
+
+        .step-title {
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .step-desc {
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        /* 产出物表格 */
+        .deliverables {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+            margin: 24px 0;
+        }
+
+        .deliverables-header {
+            background: var(--secondary);
+            padding: 12px 20px;
+            font-weight: 600;
+            font-size: 14px;
+            display: grid;
+            grid-template-columns: 2fr 1fr 1.5fr;
+            gap: 16px;
+        }
+
+        .deliverable-row {
+            padding: 12px 20px;
+            display: grid;
+            grid-template-columns: 2fr 1fr 1.5fr;
+            gap: 16px;
+            border-bottom: 1px solid var(--border);
+            font-size: 14px;
+        }
+
+        .deliverable-row:last-child {
+            border-bottom: none;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .badge-ai {
+            background: rgba(96, 165, 250, 0.2);
+            color: var(--info);
+        }
+
+        .badge-person {
+            background: rgba(74, 222, 128, 0.2);
+            color: var(--success);
+        }
+
+        /* 代码块样式 */
+        pre, .code-block {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 20px;
+            margin: 16px 0;
+            font-family: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+            font-size: 13px;
+            line-height: 1.6;
+            overflow-x: auto;
+            white-space: pre-wrap;
+        }
+
+        .code-block .line {
+            display: block;
+            padding: 2px 0;
+        }
+
+        .code-block .arrow {
+            color: var(--accent);
+        }
+
+        .code-block .comment {
+            color: var(--text-muted);
+        }
+
+        .code-block .highlight {
+            color: var(--success);
+        }
+
+        .code-block .warning {
+            color: var(--warning);
+        }
+
+        .code-block .info {
+            color: var(--info);
+        }
+
+        /* 报告卡片 */
+        .report-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            margin: 24px 0;
+        }
+
+        .report-title {
+            font-weight: 700;
+            font-size: 16px;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .report-meta {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-bottom: 16px;
+        }
+
+        .score-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .score-item {
+            text-align: center;
+            padding: 16px;
+            background: var(--secondary);
+            border-radius: 8px;
+        }
+
+        .score-label {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+        }
+
+        .score-value {
+            font-size: 24px;
+            font-weight: 700;
+        }
+
+        .score-value.good {
+            color: var(--success);
+        }
+
+        .score-trend {
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .feedback-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 8px 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .feedback-item:last-child {
+            border-bottom: none;
+        }
+
+        .feedback-icon {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+
+        .feedback-icon.red {
+            background: rgba(239, 68, 68, 0.2);
+        }
+
+        .feedback-icon.yellow {
+            background: rgba(251, 191, 36, 0.2);
+        }
+
+        .feedback-icon.green {
+            background: rgba(74, 222, 128, 0.2);
+        }
+
+        .feedback-text {
+            flex: 1;
+            font-size: 14px;
+        }
+
+        .feedback-count {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        /* 表格样式 */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 16px 0;
+        }
+
+        th, td {
+            padding: 12px 16px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+
+        th {
+            background: var(--secondary);
+            font-weight: 600;
+            font-size: 13px;
+        }
+
+        td {
+            font-size: 14px;
+        }
+
+        /* 状态指示器 */
+        .status {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+
+        .status-dot.success {
+            background: var(--success);
+        }
+
+        .status-dot.warning {
+            background: var(--warning);
+        }
+
+        .status-dot.danger {
+            background: var(--danger);
+        }
+
+        .status-dot.info {
+            background: var(--info);
+        }
+
+        /* 里程碑时间线 */
+        .timeline {
+            position: relative;
+            padding-left: 30px;
+            margin: 24px 0;
+        }
+
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 8px;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: var(--border);
+        }
+
+        .timeline-item {
+            position: relative;
+            padding-bottom: 24px;
+        }
+
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -26px;
+            top: 4px;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: var(--accent);
+            border: 2px solid var(--bg);
+        }
+
+        .timeline-date {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+        }
+
+        .timeline-content {
+            font-weight: 600;
+        }
+
+        /* 引用框 */
+        blockquote {
+            background: var(--card-bg);
+            border-left: 4px solid var(--accent);
+            padding: 16px 20px;
+            margin: 24px 0;
+            border-radius: 0 8px 8px 0;
+        }
+
+        /* 卡片网格 */
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            margin: 24px 0;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .card-icon {
+            width: 40px;
+            height: 40px;
+            background: var(--secondary);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+
+        .card-title {
+            font-weight: 700;
+            font-size: 16px;
+        }
+
+        .card-subtitle {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .card-list {
+            list-style: none;
+        }
+
+        .card-list li {
+            padding: 6px 0;
+            font-size: 13px;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .card-list li::before {
+            content: '→';
+            color: var(--accent);
+        }
+
+        /* 协作流程图 */
+        .collab-diagram {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 32px;
+            margin: 24px 0;
+            text-align: center;
+        }
+
+        .collab-node {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100px;
+            height: 100px;
+            background: var(--secondary);
+            border: 2px solid var(--border);
+            border-radius: 50%;
+            margin: 8px;
+            font-size: 12px;
+            transition: all 0.3s;
+        }
+
+        .collab-node:hover {
+            border-color: var(--accent);
+            transform: scale(1.1);
+        }
+
+        .collab-node.ai {
+            background: linear-gradient(135deg, var(--accent2) 0%, var(--accent) 100%);
+            border-color: var(--accent);
+        }
+
+        .collab-node-icon {
+            font-size: 28px;
+            margin-bottom: 4px;
+        }
+
+        .collab-node-name {
+            font-weight: 600;
+            font-size: 13px;
+        }
+
+        /* 升级表格 */
+        .upgrade-table {
+            margin: 24px 0;
+        }
+
+        .upgrade-row {
+            display: grid;
+            grid-template-columns: 1fr 2fr 2fr;
+            gap: 20px;
+            padding: 16px 0;
+            border-bottom: 1px solid var(--border);
+            align-items: center;
+        }
+
+        .upgrade-row:last-child {
+            border-bottom: none;
+        }
+
+        .upgrade-type {
+            font-weight: 600;
+        }
+
+        .upgrade-old, .upgrade-new {
+            font-size: 13px;
+            color: var(--text-muted);
+            padding: 12px;
+            border-radius: 8px;
+        }
+
+        .upgrade-old {
+            background: rgba(239, 68, 68, 0.1);
+        }
+
+        .upgrade-new {
+            background: rgba(74, 222, 128, 0.1);
+            color: var(--success);
+        }
+
+        /* 实施路径 */
+        .roadmap {
+            margin: 32px 0;
+        }
+
+        .roadmap-step {
+            display: flex;
+            gap: 24px;
+            margin-bottom: 32px;
+            position: relative;
+        }
+
+        .roadmap-step::after {
+            content: '';
+            position: absolute;
+            left: 23px;
+            top: 60px;
+            bottom: -32px;
+            width: 2px;
+            background: var(--border);
+        }
+
+        .roadmap-step:last-child::after {
+            display: none;
+        }
+
+        .roadmap-num {
+            width: 48px;
+            height: 48px;
+            background: var(--accent);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: 700;
+            flex-shrink: 0;
+            z-index: 1;
+        }
+
+        .roadmap-content {
+            flex: 1;
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+        }
+
+        .roadmap-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .roadmap-title {
+            font-weight: 700;
+            font-size: 18px;
+        }
+
+        .roadmap-time {
+            font-size: 12px;
+            color: var(--accent);
+            background: rgba(233, 69, 96, 0.1);
+            padding: 4px 12px;
+            border-radius: 20px;
+        }
+
+        .roadmap-desc {
+            color: var(--text-muted);
+            font-size: 14px;
+            margin-bottom: 16px;
+        }
+
+        .roadmap-items {
+            list-style: none;
+        }
+
+        .roadmap-items li {
+            padding: 6px 0;
+            font-size: 13px;
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .roadmap-items li::before {
+            content: '✓';
+            color: var(--success);
+            font-weight: bold;
+        }
+
+        .roadmap-benefit {
+            margin-top: 16px;
+            padding: 12px;
+            background: rgba(74, 222, 128, 0.1);
+            border-radius: 8px;
+            font-size: 13px;
+            color: var(--success);
+        }
+
+        /* 响应式 */
+        @media (max-width: 1200px) {
+            .sidebar {
+                display: none;
+            }
+            .main-content {
+                margin-left: 0;
+                padding: 40px 24px;
+            }
+            .ai-team {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .objectives {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .ai-team {
+                grid-template-columns: 1fr;
+            }
+            .card-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* 打印样式 */
+        @media print {
+            .navbar, .sidebar {
+                display: none;
+            }
+            .main-content {
+                margin-left: 0;
+            }
+        }
+
+        /* 列表样式优化 */
+        ul, ol {
+            margin: 16px 0;
+            padding-left: 24px;
+        }
+
+        li {
+            margin: 8px 0;
+        }
+
+        p {
+            margin: 16px 0;
+        }
+
+        strong {
+            color: #fff;
+        }
+
+        hr {
+            border: none;
+            border-top: 1px solid var(--border);
+            margin: 40px 0;
+        }
+
+        /* 标签页样式 */
+        .tag {
+            display: inline-block;
+            padding: 2px 8px;
+            background: var(--secondary);
+            border-radius: 4px;
+            font-size: 11px;
+            margin-right: 6px;
+        }
+
+        /* 检查清单 */
+        .checklist {
+            list-style: none;
+            padding: 0;
+        }
+
+        .checklist li {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 8px 0;
+        }
+
+        .checklist li::before {
+            content: '☐';
+            color: var(--accent);
+            font-size: 16px;
+        }
+
+        /* 滚动条样式 */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--bg);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--accent);
+        }
+    </style>
+</head>
+<body>
+    <!-- 导航栏 -->
+    <nav class="navbar">
+        <div class="navbar-brand">🤖 Agent员工体系</div>
+        <div class="navbar-meta">版本 v1.0 | 2026-04-07</div>
+    </nav>
+
+    <!-- 侧边栏 -->
+    <aside class="sidebar">
+        <div class="sidebar-section">
+            <div class="sidebar-title">文档目录</div>
+            <ul class="sidebar-nav">
+                <li><a href="#objectives" class="active">文档目标</a></li>
+                <li><a href="#team">Agent员工编制</a></li>
+                <li><a href="#human-team">真人团队架构</a></li>
+                <li><a href="#collab-matrix">人机协作矩阵</a></li>
+                <li><a href="#pipeline">玩法管线全流程</a></li>
+                <li class="section-label">各阶段详细流程</li>
+                <li><a href="#stage1">阶段1：立意定义</a></li>
+                <li><a href="#stage2">阶段2：设计文档</a></li>
+                <li><a href="#stage3">阶段3：灰盒原型</a></li>
+                <li><a href="#stage4">阶段4：系统开发</a></li>
+                <li><a href="#stage5">阶段5：美术/音频集成</a></li>
+                <li><a href="#stage6">阶段6：体验打磨</a></li>
+                <li><a href="#stage7">阶段7：QA验收</a></li>
+                <li class="section-label">协作与落地</li>
+                <li><a href="#collab">Agent员工协作机制</a></li>
+                <li><a href="#pm">PM职责变化</a></li>
+                <li><a href="#roadmap">落地实施路径</a></li>
+                <li><a href="#config">关键配置清单</a></li>
+            </ul>
+        </div>
+    </aside>
+
+    <!-- 主内容 -->
+    <main class="main-content">
+        <!-- 封面 -->
+        <header class="doc-header">
+            <span class="doc-version">v1.0</span>
+            <h1>ARPG 玩法管线<br>× Agent员工体系</h1>
+            <div class="doc-meta">
+                <span>📅 2026-04-07</span>
+                <span>👥 60人团队</span>
+                <span>🔧 TAPD + AI Agent</span>
+            </div>
+        </header>
+
+        <!-- 一、文档目标 -->
+        <section id="objectives">
+            <h2><span class="section-num">1</span>文档目标</h2>
+            <p>本文档定义 ARPG 游戏<strong>玩法管线</strong>的完整流程，并在每个关键节点引入<strong>Agent员工</strong>，实现：</p>
+
+            <div class="objectives">
+                <div class="objective-card">
+                    <div class="objective-icon">📋</div>
+                    <div class="objective-title">流程标准化</div>
+                    <div class="objective-desc">每个关卡玩法从创意到上线有明确节点和产出物</div>
+                </div>
+                <div class="objective-card">
+                    <div class="objective-icon">⚡</div>
+                    <div class="objective-title">Agent辅助降本</div>
+                    <div class="objective-desc">减少人工重复劳动，PM从信息收集者升级为决策者</div>
+                </div>
+                <div class="objective-card">
+                    <div class="objective-icon">📊</div>
+                    <div class="objective-title">质量可量化</div>
+                    <div class="objective-desc">用数据替代主观判断，让"手感好不好"有评分依据</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 二、Agent员工编制 -->
+        <section id="team">
+            <h2><span class="section-num">2</span>Agent员工编制总览</h2>
+
+            <div class="ai-team">
+                <div class="ai-card">
+                    <div class="ai-avatar">🤖</div>
+                    <div class="ai-name">小策划</div>
+                    <div class="ai-role">Agent策划助理</div>
+                    <span class="ai-stage">设计阶段</span>
+                    <div class="ai-desc">文档生成<br>完整性检查<br>会议纪要</div>
+                </div>
+                <div class="ai-card priority-high">
+                    <div class="ai-avatar">🤖</div>
+                    <div class="ai-name">小pm</div>
+                    <div class="ai-role">Agent项目协调员</div>
+                    <span class="ai-stage">🔴 P0优先</span>
+                    <div class="ai-desc">进度监控<br>阻塞预警<br>站会摘要</div>
+                </div>
+                <div class="ai-card">
+                    <div class="ai-avatar">🤖</div>
+                    <div class="ai-name">小用研</div>
+                    <div class="ai-role">Agent体验分析师</div>
+                    <span class="ai-stage">打磨阶段</span>
+                    <div class="ai-desc">体验评分<br>调参追踪<br>反馈聚类</div>
+                </div>
+                <div class="ai-card">
+                    <div class="ai-avatar">🤖</div>
+                    <div class="ai-name">小qa</div>
+                    <div class="ai-role">Agent质检专员</div>
+                    <span class="ai-stage">测试阶段</span>
+                    <div class="ai-desc">测试用例<br>Bug分级<br>上线检查</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 三、真人团队架构 -->
+        <section id="human-team">
+            <h2><span class="section-num">3</span>真人团队架构</h2>
+            <p style="color: var(--text-muted); margin-bottom: 24px;">以下是真人在玩法管线中的角色分工，Agent员工辅助提升效率</p>
+
+            <h3>🎨 美术制作组</h3>
+            <div class="team-grid">
+                <div class="team-role human">
+                    <div class="team-role-icon">🎨</div>
+                    <div class="team-role-name">场景原画</div>
+                </div>
+                <div class="team-role human">
+                    <div class="team-role-icon">👤</div>
+                    <div class="team-role-name">角色原画</div>
+                </div>
+                <div class="team-role human">
+                    <div class="team-role-icon">🗿</div>
+                    <div class="team-role-name">3D场景建模</div>
+                </div>
+                <div class="team-role human">
+                    <div class="team-role-icon">🧍</div>
+                    <div class="team-role-name">3D角色建模</div>
+                </div>
+                <div class="team-role human">
+                    <div class="team-role-icon">⚡</div>
+                    <div class="team-role-name">特效</div>
+                </div>
+                <div class="team-role human">
+                    <div class="team-role-icon">🎬</div>
+                    <div class="team-role-name">动画</div>
+                </div>
+                <div class="team-role human">
+                    <div class="team-role-icon">📐</div>
+                    <div class="team-role-name">场景LA</div>
+                </div>
+                <div class="team-role human">
+                    <div class="team-role-icon">💡</div>
+                    <div class="team-role-name">灯光师</div>
+                </div>
+            </div>
+
+            <h3>💻 程序开发组</h3>
+            <div class="team-grid">
+                <div class="team-role human">
+                    <div class="team-role-icon">📱</div>
+                    <div class="team-role-name">客户端程序</div>
+                </div>
+                <div class="team-role human">
+                    <div class="team-role-icon">☁️</div>
+                    <div class="team-role-name">服务端程序</div>
+                </div>
+                <div class="team-role human">
+                    <div class="team-role-icon">⚙️</div>
+                    <div class="team-role-name">引擎程序</div>
+                </div>
+                <div class="team-role human">
+                    <div class="team-role-icon">🔧</div>
+                    <div class="team-role-name">TA</div>
+                </div>
+            </div>
+
+            <h3>📋 策划设计组</h3>
+            <div class="team-grid">
+                <div class="team-role human">
+                    <div class="team-role-icon">📖</div>
+                    <div class="team-role-name">IP策划</div>
+                </div>
+                <div class="team-role human">
+                    <div class="team-role-icon">⚔️</div>
+                    <div class="team-role-name">战斗策划</div>
+                </div>
+                <div class="team-role human">
+                    <div class="team-role-icon">🎮</div>
+                    <div class="team-role-name">玩法策划</div>
+                </div>
+                <div class="team-role human">
+                    <div class="team-role-icon">📊</div>
+                    <div class="team-role-name">数值策划</div>
+                </div>
+                <div class="team-role human">
+                    <div class="team-role-icon">🗺️</div>
+                    <div class="team-role-name">关卡策划</div>
+                </div>
+                <div class="team-role human">
+                    <div class="team-role-icon">🎭</div>
+                    <div class="team-role-name">演出策划</div>
+                </div>
+                <div class="team-role human">
+                    <div class="team-role-icon">📜</div>
+                    <div class="team-role-name">任务策划</div>
+                </div>
+                <div class="team-role human">
+                    <div class="team-role-icon">⚙️</div>
+                    <div class="team-role-name">系统策划</div>
+                </div>
+            </div>
+
+            <h3>🧪 QA测试组</h3>
+            <div class="team-grid">
+                <div class="team-role human">
+                    <div class="team-role-icon">🐛</div>
+                    <div class="team-role-name">功能测试</div>
+                </div>
+                <div class="team-role human">
+                    <div class="team-role-icon">🎯</div>
+                    <div class="team-role-name">专项测试</div>
+                </div>
+            </div>
+
+            <h3>🤖 Agent员工组</h3>
+            <div class="team-grid">
+                <div class="team-role ai">
+                    <div class="team-role-icon">🤖</div>
+                    <div class="team-role-name">小策划</div>
+                </div>
+                <div class="team-role ai">
+                    <div class="team-role-icon">🤖</div>
+                    <div class="ai-name" style="color: var(--info);">小pm</div>
+                </div>
+                <div class="team-role ai">
+                    <div class="team-role-icon">🤖</div>
+                    <div class="team-role-name">小用研</div>
+                </div>
+                <div class="team-role ai">
+                    <div class="team-role-icon">🤖</div>
+                    <div class="team-role-name">小qa</div>
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-top: 24px;">
+                <div style="text-align: center; padding: 20px; background: rgba(96, 165, 250, 0.1); border-radius: 12px; border: 1px solid var(--info);">
+                    <div style="font-size: 28px; margin-bottom: 8px;">🤖</div>
+                    <div style="font-size: 24px; font-weight: 700; color: var(--info);">4位</div>
+                    <div style="font-size: 13px; color: var(--text-muted);">Agent员工 · 辅助真人提效</div>
+                </div>
+                <div style="text-align: center; padding: 20px; background: rgba(251, 191, 36, 0.1); border-radius: 12px; border: 1px solid var(--warning);">
+                    <div style="font-size: 28px; margin-bottom: 8px;">👤</div>
+                    <div style="font-size: 24px; font-weight: 700; color: var(--warning);">PM</div>
+                    <div style="font-size: 13px; color: var(--text-muted);">统筹人机协作</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 四、人机协作机制 -->
+        <section id="collab-matrix">
+            <h2><span class="section-num">4</span>人机协作矩阵</h2>
+            <p style="color: var(--text-muted); margin-bottom: 24px;">每个玩法关卡的完整生命周期中，真人与Agent如何配合</p>
+
+            <h3>各阶段真人 × Agent 分工</h3>
+            <table class="collab-matrix">
+                <thead>
+                    <tr>
+                        <th>阶段</th>
+                        <th>真人工作</th>
+                        <th>🤖 Agent工作</th>
+                        <th>协作方式</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>立意定义</strong></td>
+                        <td>
+                            <span class="tag-human">🎮 玩法策划</span>
+                        </td>
+                        <td><span class="tag-ai">🤖 小策划</span></td>
+                        <td>
+                            <div class="collab-flow">
+                                策划提出想法 → 小策划生成模板 → 策划填写 → 小策划完整性检查
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td><strong>设计文档</strong></td>
+                        <td>
+                            <span class="tag-human">🎮 玩法策划</span>
+                            <span class="tag-human">💻 程序</span>
+                            <span class="tag-human">🎬 动画</span>
+                        </td>
+                        <td><span class="tag-ai">🤖 小策划</span></td>
+                        <td>
+                            <div class="collab-flow">
+                                小策划生成文档框架 → 策划填充内容 → 小策划识别依赖 → 程序评审
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td><strong>灰盒原型</strong></td>
+                        <td>
+                            <span class="tag-human">💻 程序</span>
+                            <span class="tag-human">🎮 玩法策划</span>
+                        </td>
+                        <td>
+                            <span class="tag-ai">🤖 小策划</span>
+                            <span class="tag-ai">🤖 小用研</span>
+                        </td>
+                        <td>
+                            <div class="collab-flow">
+                                程序搭建原型 → 小策划生成验收清单 → 内测反馈 → 小用研聚类分析 → 评审决策
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td><strong>程序开发</strong></td>
+                        <td>
+                            <span class="tag-human">💻 游戏逻辑程序</span>
+                            <span class="tag-human">⚙️ 引擎程序</span>
+                            <span class="tag-human">🔧 TA</span>
+                        </td>
+                        <td><span class="tag-ai">🤖 小pm</span></td>
+                        <td>
+                            <div class="collab-flow">
+                                小pm监控进度 → 自动推送站会 → 阻塞预警@责任人 → PM决策
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td><strong>美术生产</strong></td>
+                        <td>
+                            <span class="tag-human">🗿 3D场景建模</span>
+                            <span class="tag-human">🧍 3D角色建模</span>
+                            <span class="tag-human">⚡ 特效</span>
+                            <span class="tag-human">🎬 动画</span>
+                        </td>
+                        <td><span class="tag-ai">🤖 小策划</span>
+                            <span class="tag-ai">🤖 小pm</span>
+                        </td>
+                        <td>
+                            <div class="collab-flow">
+                                小策划生成资产清单 → 美术交付 → 小策划检查完整性 → 小pm监控进度
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td><strong>音频制作</strong></td>
+                        <td>
+                            <span class="tag-human">🎵 音频设计</span>
+                        </td>
+                        <td><span class="tag-ai">🤖 小策划</span></td>
+                        <td>
+                            <div class="collab-flow">
+                                小策划生成音频需求清单 → 音频设计交付 → 小策划确认完整性
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td><strong>体验打磨</strong></td>
+                        <td>
+                            <span class="tag-human">🎮 玩法策划</span>
+                            <span class="tag-human">💻 程序</span>
+                            <span class="tag-human">🔧 TA</span>
+                        </td>
+                        <td><span class="tag-ai">🤖 小用研</span></td>
+                        <td>
+                            <div class="collab-flow">
+                                内测反馈 → 小用研收集评分 → 调参追踪 → 小用研给出建议 → 策划决策
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td><strong>QA验收</strong></td>
+                        <td>
+                            <span class="tag-human">🐛 功能测试</span>
+                            <span class="tag-human">🎯 专项测试</span>
+                        </td>
+                        <td><span class="tag-ai">🤖 小qa</span></td>
+                        <td>
+                            <div class="collab-flow">
+                                小qa生成测试用例 → QA执行 → Bug提交 → 小qa自动分级 → P0升级通知
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h3>Agent员工通知网络</h3>
+            <table class="collab-matrix">
+                <thead>
+                    <tr>
+                        <th>Agent员工</th>
+                        <th>主动通知对象</th>
+                        <th>触发条件</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><span class="tag-ai">🤖 小划</span></td>
+                        <td>
+                            <span class="tag-human">🎨 策划</span>
+                            <span class="tag-human">💻 程序</span>
+                        </td>
+                        <td>文档缺失提醒 / 依赖变更通知 / 评审会议纪要</td>
+                    </tr>
+                    <tr>
+                        <td><span class="tag-ai">🤖 小pm</span></td>
+                        <td>
+                            <span class="tag-human">👤 PM</span>
+                            <span class="tag-human">💻 程序</span>
+                            <span class="tag-human">🎨 美术</span>
+                        </td>
+                        <td>站会摘要 / 阻塞预警 / 延期风险 / Sprint完成率</td>
+                    </tr>
+                    <tr>
+                        <td><span class="tag-ai">🤖 小用研</span></td>
+                        <td>
+                            <span class="tag-human">🎨 策划</span>
+                            <span class="tag-human">👤 PM</span>
+                        </td>
+                        <td>体验评分报告 / 调参建议 / 达标通知</td>
+                    </tr>
+                    <tr>
+                        <td><span class="tag-ai">🤖 小qa</span></td>
+                        <td>
+                            <span class="tag-human">🐛 QA</span>
+                            <span class="tag-human">💻 程序</span>
+                            <span class="tag-human">👤 PM</span>
+                        </td>
+                        <td>P0 Bug升级 / 测试用例完成 / 上线检查清单</td>
+                    </tr>
+                </tbody>
+            </table>
+        </section>
+
+        <!-- 五、玩法管线全流程 -->
+        <section id="pipeline">
+            <h2><span class="section-num">5</span>玩法管线全流程</h2>
+
+            <div class="pipeline-flow">
+                <div class="pipeline-stage">
+                    <div class="stage-box">
+                        <span class="stage-num">1</span>
+                        <div class="stage-name">立意定义</div>
+                        <div class="stage-output">立意文档</div>
+                        <div class="stage-ai">🤖 小策划</div>
+                    </div>
+                    <div class="stage-arrow">→</div>
+                    <div class="stage-box">
+                        <span class="stage-num">2</span>
+                        <div class="stage-name">设计文档</div>
+                        <div class="stage-output">设计文档 + 依赖清单</div>
+                        <div class="stage-ai">🤖 小策划</div>
+                    </div>
+                    <div class="stage-arrow">→</div>
+                    <div class="stage-box">
+                        <span class="stage-num">3</span>
+                        <div class="stage-name">灰盒原型</div>
+                        <div class="stage-output">可玩原型 + 验证报告</div>
+                        <div class="stage-ai">🤖 小策划 + 小用研</div>
+                    </div>
+                </div>
+                <div class="pipeline-stage">
+                    <div class="stage-box">
+                        <span class="stage-num">4</span>
+                        <div class="stage-name">系统开发</div>
+                        <div class="stage-output">功能完整的关卡</div>
+                        <div class="stage-ai">🤖 小pm</div>
+                    </div>
+                    <div class="stage-arrow">→</div>
+                    <div class="stage-box">
+                        <span class="stage-num">5</span>
+                        <div class="stage-name">美术/音频集成</div>
+                        <div class="stage-output">完整表现的关卡</div>
+                        <div class="stage-ai">🤖 小pm + 小策划</div>
+                    </div>
+                    <div class="stage-arrow">→</div>
+                    <div class="stage-box">
+                        <span class="stage-num">6</span>
+                        <div class="stage-name">体验打磨</div>
+                        <div class="stage-output">体验评分≥8分</div>
+                        <div class="stage-ai">🤖 小用研</div>
+                    </div>
+                    <div class="stage-arrow">→</div>
+                    <div class="stage-box active">
+                        <span class="stage-num">7</span>
+                        <div class="stage-name">QA验收</div>
+                        <div class="stage-output">P0/P1清零</div>
+                        <div class="stage-ai">🤖 小qa</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 六、各阶段详细流程 -->
+        <section id="stages">
+            <h2><span class="section-num">6</span>各阶段详细流程 + Agent员工分工</h2>
+
+            <!-- 阶段1 -->
+            <div id="stage1">
+                <h3>阶段1：立意定义</h3>
+                <p><strong>目标：</strong>把一个模糊的创意变成可评审的标准文档<br><strong>负责人：</strong>玩法策划 | <strong>Agent员工：</strong>🤖 小策划 | <strong>时长：</strong>1-2天/关卡</p>
+
+                <div class="steps">
+                    <div class="step">
+                        <span class="step-num">1</span>
+                        <div class="step-content">
+                            <div class="step-title">策划在文档平台/群聊写下创意描述</div>
+                        </div>
+                    </div>
+                    <div class="step">
+                        <span class="step-num">2</span>
+                        <div class="step-content">
+                            <div class="step-title">🤖 小策划自动触发，补全关键维度</div>
+                            <div class="step-desc">核心体验关键词 / 玩家核心操控 / 胜负条件 / 预期时长 / 参考对标</div>
+                        </div>
+                    </div>
+                    <div class="step">
+                        <span class="step-num">3</span>
+                        <div class="step-content">
+                            <div class="step-title">策划在小策划生成的模板上填写/修改</div>
+                        </div>
+                    </div>
+                    <div class="step">
+                        <span class="step-num">4</span>
+                        <div class="step-content">
+                            <div class="step-title">🤖 小策划做完整性检查，输出缺失项清单</div>
+                        </div>
+                    </div>
+                    <div class="step">
+                        <span class="step-num">5</span>
+                        <div class="step-content">
+                            <div class="step-title">策划补全后，提交评审</div>
+                        </div>
+                    </div>
+                    <div class="step">
+                        <span class="step-num">6</span>
+                        <div class="step-content">
+                            <div class="step-title">评审通过 → 小策划自动创建 TAPD Epic，推进至阶段2</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="deliverables">
+                    <div class="deliverables-header">
+                        <span>产出物</span>
+                        <span>负责人</span>
+                        <span>验收标准</span>
+                    </div>
+                    <div class="deliverable-row">
+                        <span>关卡立意文档</span>
+                        <span><span class="badge badge-person">策划</span></span>
+                        <span>6个维度全部填写，无空项</span>
+                    </div>
+                    <div class="deliverable-row">
+                        <span>TAPD Epic</span>
+                        <span><span class="badge badge-ai">🤖 小策划</span></span>
+                        <span>Epic标题/描述/优先级完整</span>
+                    </div>
+                </div>
+            </div>
+
+            <hr>
+
+            <!-- 阶段2 -->
+            <div id="stage2">
+                <h3>阶段2：设计文档</h3>
+                <p><strong>目标：</strong>输出可供程序/美术/音频启动工作的完整设计文档<br><strong>负责人：</strong>玩法策划 | <strong>Agent员工：</strong>🤖 小策划 | <strong>时长：</strong>3-7天/关卡</p>
+
+                <div class="steps">
+                    <div class="step">
+                        <span class="step-num">1</span>
+                        <div class="step-content">
+                            <div class="step-title">策划基于立意文档开始撰写设计文档</div>
+                        </div>
+                    </div>
+                    <div class="step">
+                        <span class="step-num">2</span>
+                        <div class="step-content">
+                            <div class="step-title">🤖 小策划生成标准设计文档模板（含所有必填章节）</div>
+                            <div class="step-desc">基础机制 / 关卡结构 / 敌人行为 / 触发器设计 / 数值参数 / 美术需求 / 音频需求</div>
+                        </div>
+                    </div>
+                    <div class="step">
+                        <span class="step-num">3</span>
+                        <div class="step-content">
+                            <div class="step-title">策划填写各章节</div>
+                        </div>
+                    </div>
+                    <div class="step">
+                        <span class="step-num">4</span>
+                        <div class="step-content">
+                            <div class="step-title">🤖 小策划做依赖识别，自动列出依赖系统清单</div>
+                        </div>
+                    </div>
+                    <div class="step">
+                        <span class="step-num">5</span>
+                        <div class="step-content">
+                            <div class="step-title">技术评审（程序确认可行性）</div>
+                        </div>
+                    </div>
+                    <div class="step">
+                        <span class="step-num">6</span>
+                        <div class="step-content">
+                            <div class="step-title">设计冻结 → 小策划创建 TAPD Story 树</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-icon">📦</div>
+                        <div>
+                            <div class="card-title">TAPD Story 自动拆解示例（追车关卡）</div>
+                        </div>
+                    </div>
+                    <pre class="code-block">
+Epic：追车关卡
+├── <span class="highlight">Story：载具物理系统</span>         [程序-张三]  预估5天
+│     ├── Task：基础移动控制
+│     ├── Task：碰撞检测逻辑
+│     └── Task：载具受损状态
+├── <span class="highlight">Story：BOSS追逐AI</span>           [程序-李四]  预估4天
+│     ├── Task：追逐路径规划
+│     └── Task：追逐速度动态调节
+├── Story：关卡触发器            [程序-张三]  预估2天
+├── Story：追车场景美术资产      [美术-王五]  预估8天
+├── Story：BOSS动画              [动画-赵六]  预估4天
+└── Story：追逐BGM+音效          [音频-孙七]  预估3天</pre>
+                </div>
+            </div>
+
+            <hr>
+
+            <!-- 阶段3 -->
+            <div id="stage3">
+                <h3>阶段3：灰盒原型</h3>
+                <p><strong>目标：</strong>用最低成本验证核心体验是否成立（好不好玩）<br><strong>负责人：</strong>程序 + 策划 | <strong>Agent员工：</strong>🤖 小策划 + 🤖 小用研 | <strong>时长：</strong>1-2周</p>
+
+                <div class="steps">
+                    <div class="step">
+                        <span class="step-num">1</span>
+                        <div class="step-content">
+                            <div class="step-title">程序基于设计文档搭建灰盒原型（无美术）</div>
+                        </div>
+                    </div>
+                    <div class="step">
+                        <span class="step-num">2</span>
+                        <div class="step-content">
+                            <div class="step-title">🤖 小策划生成原型验收清单</div>
+                        </div>
+                    </div>
+                    <div class="step">
+                        <span class="step-num">3</span>
+                        <div class="step-content">
+                            <div class="step-title">内部体验测试（策划+程序+PM，5-10人）</div>
+                        </div>
+                    </div>
+                    <div class="step">
+                        <span class="step-num">4</span>
+                        <div class="step-content">
+                            <div class="step-title">🤖 小用研收集反馈，聚类分析，生成原型评审报告</div>
+                        </div>
+                    </div>
+                    <div class="step">
+                        <span class="step-num">5</span>
+                        <div class="step-content">
+                            <div class="step-title">评审会：基于报告决定 GO / 返工 / 方向调整</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="report-card">
+                    <div class="report-title">🤖 小用研：原型体验报告示例</div>
+                    <div class="report-meta">追车关卡 | 参与人数：8人</div>
+
+                    <div class="score-grid">
+                        <div class="score-item">
+                            <div class="score-label">操控手感</div>
+                            <div class="score-value">6.2/10</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">节奏紧张感</div>
+                            <div class="score-value">7.5/10</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">规则清晰度</div>
+                            <div class="score-value">8.0/10</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">整体体验</div>
+                            <div class="score-value">6.8/10</div>
+                        </div>
+                    </div>
+
+                    <div class="feedback-item">
+                        <div class="feedback-icon red">●</div>
+                        <div class="feedback-text">"刹车太灵敏，容易失控"</div>
+                        <div class="feedback-count">×6人 → 建议：降低刹车系数</div>
+                    </div>
+                    <div class="feedback-item">
+                        <div class="feedback-icon red">●</div>
+                        <div class="feedback-text">"BOSS追得太慢，没压迫感"</div>
+                        <div class="feedback-count">×5人 → 建议：提高BOSS追逐速度</div>
+                    </div>
+                    <div class="feedback-item">
+                        <div class="feedback-icon green">●</div>
+                        <div class="feedback-text">"加速瞬间的感觉很爽"</div>
+                        <div class="feedback-count">×7人 ✅</div>
+                    </div>
+
+                    <blockquote style="margin-top: 20px;">
+                        <strong>GO/NO-GO 建议：</strong>⚠️ 建议返工后再评审<br>
+                        核心问题：操控手感未达标（目标≥7.5，当前6.2）<br>
+                        主要调整：刹车系数 + BOSS追逐速度
+                    </blockquote>
+                </div>
+            </div>
+
+            <hr>
+
+            <!-- 阶段4 -->
+            <div id="stage4">
+                <h3>阶段4：系统开发</h3>
+                <p><strong>目标：</strong>完成所有功能开发，可以进行内容填充<br><strong>负责人：</strong>程序 | <strong>Agent员工：</strong>🤖 小pm（全程驻守） | <strong>时长：</strong>2-6周</p>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-icon">📊</div>
+                        <div>
+                            <div class="card-title">🤖 小pm：每日站会摘要</div>
+                            <div class="card-subtitle">每日 09:00 自动生成推送至项目群</div>
+                        </div>
+                    </div>
+                    <pre class="code-block">
+<span class="info">━━━━━━━━━━━━━━━━━━━━━━━━━━━━</span>
+<span class="highlight">📊 追车关卡 | 今日站会摘要</span>
+<span class="info">━━━━━━━━━━━━━━━━━━━━━━━━━━━━</span>
+
+✅ 昨日完成（3项）
+   · 载具基础移动控制 - 张三
+   · 碰撞检测逻辑 - 张三
+   · 追逐路径规划 - 李四
+
+🚧 今日进行（4项）
+   · 载具受损状态 - 张三（预计今日完成）
+   · 追逐速度动态调节 - 李四（进行中）
+   · 场景美术资产 - 王五（进行中，Day3/8）
+   · BOSS动画 - 赵六（进行中，Day2/4）
+
+❌ 阻塞（1项）
+   · 关卡触发器 - 张三
+     原因：等待策划确认事件ID命名规范
+     建议：@策划今日内给出结论
+
+📈 Sprint完成率预测：68%（目标100%）
+   <span class="warning">⚠️ 风险：场景美术资产预估8天，当前进度偏慢</span>
+<span class="info">━━━━━━━━━━━━━━━━━━━━━━━━━━━━</span></pre>
+                </div>
+
+                <div class="deliverables">
+                    <div class="deliverables-header">
+                        <span>阻塞时长</span>
+                        <span>小pm的动作</span>
+                    </div>
+                    <div class="deliverable-row">
+                        <span>第1天</span>
+                        <span>@直接责任人："有什么阻塞吗，需要帮你升级吗？"</span>
+                    </div>
+                    <div class="deliverable-row">
+                        <span>第2天</span>
+                        <span>@负责人+小组长："阻塞已超2天，请关注"</span>
+                    </div>
+                    <div class="deliverable-row">
+                        <span>第3天</span>
+                        <span>@PM："⚠️ 阻塞已超3天，可能影响里程碑，建议介入"</span>
+                    </div>
+                    <div class="deliverable-row">
+                        <span>第5天</span>
+                        <span>@项目总监："🔴 阻塞已超5天，里程碑风险升级"</span>
+                    </div>
+                </div>
+            </div>
+
+            <hr>
+
+            <!-- 阶段5 -->
+            <div id="stage5">
+                <h3>阶段5：美术 / 音频集成</h3>
+                <p><strong>目标：</strong>完整表现进入关卡，视听体验成型<br><strong>负责人：</strong>美术、动画、音频 | <strong>Agent员工：</strong>🤖 小pm + 🤖 小策划 | <strong>时长：</strong>1-3周</p>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-icon">📋</div>
+                        <div>
+                            <div class="card-title">🤖 小策划：资产检查清单示例（追车关卡）</div>
+                        </div>
+                    </div>
+                    <pre class="code-block">
+【场景资产】
+☑ 公路场景（高速公路_夜晚_雨天）          <span class="highlight">✅ 已交付</span>
+☑ 障碍物-路障 × 3种变体                   <span class="highlight">✅ 已交付</span>
+☑ 障碍物-油罐车 × 2种变体                 <span class="warning">⚠️ 只有1种</span>
+☑ 远景建筑（低精度LOD）                   <span class="highlight">✅ 已交付</span>
+
+【角色/载具】
+☑ BOSS载具模型（完好状态）                <span class="highlight">✅ 已交付</span>
+☑ BOSS载具模型（受损状态-阶段1）          <span class="highlight">✅ 已交付</span>
+☑ BOSS载具模型（受损状态-阶段2）          <span class="info">❌ 缺失</span>
+☑ 玩家载具（默认皮肤）                    <span class="highlight">✅ 已交付</span>
+
+【音频】
+☑ 追逐BGM（高强度）                       <span class="highlight">✅ 已交付</span>
+☑ 引擎声效                               <span class="highlight">✅ 已交付</span>
+☑ 爆炸音效                               <span class="info">❌ 缺失</span>
+
+<span class="info">⚠️ 发现3处缺失，已@对应负责人确认补交时间</span></pre>
+                </div>
+            </div>
+
+            <hr>
+
+            <!-- 阶段6 -->
+            <div id="stage6">
+                <h3>阶段6：体验打磨</h3>
+                <p><strong>目标：</strong>关卡体验评分达到 ≥8分（手感/节奏/爽快感）<br><strong>负责人：</strong>策划 + 程序 | <strong>Agent员工：</strong>🤖 小用研（全程驻守） | <strong>时长：</strong>1-4周</p>
+
+                <div class="report-card">
+                    <div class="report-title">🤖 小用研：调参追踪日志</div>
+                    <div class="report-meta">追车关卡 - 参数变更记录</div>
+
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>日期</th>
+                                <th>参数名</th>
+                                <th>改前</th>
+                                <th>改后</th>
+                                <th>改动原因</th>
+                                <th>评分变化</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>04-07</td>
+                                <td>刹车系数</td>
+                                <td>0.80</td>
+                                <td>0.60</td>
+                                <td>内测反馈刹车太灵敏</td>
+                                <td style="color: var(--success);">6.2→7.1 ↑</td>
+                            </tr>
+                            <tr>
+                                <td>04-07</td>
+                                <td>BOSS追逐速度</td>
+                                <td>60</td>
+                                <td>75</td>
+                                <td>压迫感不足</td>
+                                <td style="color: var(--success);">7.1→7.4 ↑</td>
+                            </tr>
+                            <tr>
+                                <td>04-08</td>
+                                <td>摄像机延迟系数</td>
+                                <td>0.15</td>
+                                <td>0.20</td>
+                                <td>车速提升后眩晕感</td>
+                                <td style="color: var(--success);">7.4→7.8 ↑</td>
+                            </tr>
+                            <tr>
+                                <td>04-08</td>
+                                <td>车速上限</td>
+                                <td>80</td>
+                                <td>95</td>
+                                <td>追逐感不够强</td>
+                                <td style="color: var(--danger);">7.8→7.6 ↓</td>
+                            </tr>
+                            <tr>
+                                <td>04-09</td>
+                                <td>摄像机视野FOV</td>
+                                <td>60</td>
+                                <td>68</td>
+                                <td>补偿车速提升的压迫感</td>
+                                <td style="color: var(--success);">7.6→8.1 ↑</td>
+                            </tr>
+                            <tr>
+                                <td>04-09</td>
+                                <td>BOSS血量</td>
+                                <td>3000</td>
+                                <td>2500</td>
+                                <td>5分钟内打不完</td>
+                                <td style="color: var(--success);">8.1→8.3 ↑</td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <blockquote>
+                        <strong>当前评分：8.3/10</strong> ✅ 已连续2次≥8分<br>
+                        <span style="color: var(--warning);">⚠️ 参数关联风险：你修改了【车速上限】80→95，历史记录显示上次类似调整后未同步摄像机参数导致评分下降0.4</span>
+                    </blockquote>
+                </div>
+
+                <div class="report-card">
+                    <div class="report-title">🤖 小用研：第4次内测体验报告</div>
+                    <div class="report-meta">参与人数：8人 | 日期：2026-04-09</div>
+
+                    <div class="score-grid">
+                        <div class="score-item">
+                            <div class="score-label">手感</div>
+                            <div class="score-value good">8.3</div>
+                            <div class="score-trend">6.2 → 7.1 → 7.8 → 8.3 ✅</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">节奏紧张</div>
+                            <div class="score-value good">8.2</div>
+                            <div class="score-trend">7.5 → 7.8 → 8.0 → 8.2 ✅</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">爽快感</div>
+                            <div class="score-value good">8.0</div>
+                            <div class="score-trend">7.0 → 7.3 → 7.6 → 8.0 ✅</div>
+                        </div>
+                        <div class="score-item">
+                            <div class="score-label">整体体验</div>
+                            <div class="score-value good">8.2</div>
+                            <div class="score-trend">6.8 → 7.4 → 7.8 → 8.2 ✅</div>
+                        </div>
+                    </div>
+
+                    <blockquote>
+                        ✅ 体验评分已连续2次≥8分<br>
+                        ✅ 建议进入QA验收阶段<br>
+                        📌 已通知PM和QA团队
+                    </blockquote>
+                </div>
+            </div>
+
+            <hr>
+
+            <!-- 阶段7 -->
+            <div id="stage7">
+                <h3>阶段7：QA验收</h3>
+                <p><strong>目标：</strong>功能完整、P0/P1 Bug清零，符合上线标准<br><strong>负责人：</strong>QA团队 | <strong>Agent员工：</strong>🤖 小qa（全程驻守） | <strong>时长：</strong>1-2周</p>
+
+                <div class="card-grid">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-icon">🧪</div>
+                            <div>
+                                <div class="card-title">测试用例覆盖</div>
+                            </div>
+                        </div>
+                        <ul class="card-list">
+                            <li>功能测试（6项）</li>
+                            <li>边界测试（4项）</li>
+                            <li>体验测试（3项）</li>
+                            <li>性能测试（3项）</li>
+                        </ul>
+                    </div>
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-icon">🐛</div>
+                            <div>
+                                <div class="card-title">Bug分级规则</div>
+                            </div>
+                        </div>
+                        <ul class="card-list">
+                            <li><strong style="color: var(--danger);">P0</strong>：崩溃/无法推进 → 立即升级</li>
+                            <li><strong style="color: var(--warning);">P1</strong>：核心体验受损 → 当天响应</li>
+                            <li><strong style="color: var(--info);">P2</strong>：非核心异常 → 下个Sprint</li>
+                            <li><strong style="color: var(--text-muted);">P3</strong>：优化建议 → 有空处理</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="report-card">
+                    <div class="report-title">🤖 小qa：上线检查清单</div>
+                    <div class="report-meta">追车关卡</div>
+
+                    <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px;">
+                        <div>
+                            <h4 style="margin-bottom: 12px;">功能完整性</h4>
+                            <div class="checklist">
+                                <li>所有TC用例通过</li>
+                                <li>P0 Bug：<span style="color: var(--success);">0个 ✅</span></li>
+                                <li>P1 Bug：<span style="color: var(--success);">0个 ✅</span></li>
+                                <li>P2 Bug：2个（已记录，不阻塞上线）</li>
+                            </div>
+
+                            <h4 style="margin: 20px 0 12px;">性能达标</h4>
+                            <div class="checklist">
+                                <li>帧率测试通过 ✅</li>
+                                <li>内存测试通过 ✅</li>
+                                <li>加载时间测试通过 ✅</li>
+                            </div>
+                        </div>
+                        <div>
+                            <h4 style="margin-bottom: 12px;">内容完整性</h4>
+                            <div class="checklist">
+                                <li>所有美术资产已集成 ✅</li>
+                                <li>所有音频资产已集成 ✅</li>
+                                <li>本地化文本无空值 ✅</li>
+                            </div>
+
+                            <h4 style="margin: 20px 0 12px;">体验达标</h4>
+                            <div class="checklist">
+                                <li>体验评分≥8分（当前8.3）✅</li>
+                                <li>新手通关率≥60%（当前67%）✅</li>
+                            </div>
+                        </div>
+                    </div>
+
+                    <blockquote style="margin-top: 20px; background: rgba(74, 222, 128, 0.1); border-color: var(--success);">
+                        <strong style="color: var(--success);">结论：✅ 追车关卡已满足上线标准，建议发布入库</strong>
+                    </blockquote>
+                </div>
+            </div>
+        </section>
+
+        <!-- 七、Agent员工协作机制 -->
+        <section id="collab">
+            <h2><span class="section-num">7</span>Agent员工协作机制</h2>
+
+            <div class="collab-diagram">
+                <div class="collab-node">
+                    <div class="collab-node-icon">👤</div>
+                    <div class="collab-node-name">策划</div>
+                </div>
+                <div style="display: inline-block; vertical-align: middle; color: var(--accent);">→</div>
+                <div class="collab-node ai">
+                    <div class="collab-node-icon">🤖</div>
+                    <div class="collab-node-name">小策划</div>
+                </div>
+                <div style="display: inline-block; vertical-align: middle; color: var(--accent);">→</div>
+                <div class="collab-node ai">
+                    <div class="collab-node-icon">🤖</div>
+                    <div class="collab-node-name">小pm</div>
+                </div>
+                <div style="display: inline-block; vertical-align: middle; color: var(--accent);">↕</div>
+                <div class="collab-node">
+                    <div class="collab-node-icon">👤</div>
+                    <div class="collab-node-name">PM</div>
+                </div>
+                <div style="display: block; margin: 16px 0; color: var(--accent);">↓</div>
+                <div class="collab-node ai">
+                    <div class="collab-node-icon">🤖</div>
+                    <div class="collab-node-name">小用研</div>
+                </div>
+                <div style="display: inline-block; vertical-align: middle; color: var(--accent);">→</div>
+                <div class="collab-node ai">
+                    <div class="collab-node-icon">🤖</div>
+                    <div class="collab-node-name">小qa</div>
+                </div>
+                <div style="display: inline-block; vertical-align: middle; color: var(--accent);">→</div>
+                <div class="collab-node">
+                    <div class="collab-node-icon">📦</div>
+                    <div class="collab-node-name">发布入库</div>
+                </div>
+            </div>
+
+            <div class="deliverables">
+                <div class="deliverables-header">
+                    <span>触发源</span>
+                    <span>触发条件</span>
+                    <span>通知目标</span>
+                    <span>内容</span>
+                </div>
+                <div class="deliverable-row">
+                    <span>🤖 小策划</span>
+                    <span>设计文档有重大变更</span>
+                    <span>🤖 小pm</span>
+                    <span>更新任务依赖关系</span>
+                </div>
+                <div class="deliverable-row">
+                    <span>🤖 小pm</span>
+                    <span>美术/音频延期</span>
+                    <span>🤖 小用研</span>
+                    <span>调整体验测试计划</span>
+                </div>
+                <div class="deliverable-row">
+                    <span>🤖 小用研</span>
+                    <span>体验评分连续2次≥8</span>
+                    <span>🤖 小qa</span>
+                    <span>准备测试用例，进入QA</span>
+                </div>
+                <div class="deliverable-row">
+                    <span>🤖 小qa</span>
+                    <span>P0 Bug出现</span>
+                    <span>🤖 小pm</span>
+                    <span>暂停当前Sprint相关任务</span>
+                </div>
+                <div class="deliverable-row">
+                    <span>🤖 小qa</span>
+                    <span>上线检查通过</span>
+                    <span>PM</span>
+                    <span>关卡发布入库</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- 八、PM职责变化 -->
+        <section id="pm">
+            <h2><span class="section-num">8</span>PM职责变化</h2>
+
+            <div class="upgrade-table">
+                <div class="upgrade-row">
+                    <div class="upgrade-type">信息收集</div>
+                    <div class="upgrade-old">每天开会/发消息收进度</div>
+                    <div class="upgrade-new">小pm自动推送，PM只看摘要</div>
+                </div>
+                <div class="upgrade-row">
+                    <div class="upgrade-type">问题发现</div>
+                    <div class="upgrade-old">问题大了才知道</div>
+                    <div class="upgrade-new">小pm/小策划主动预警，提前知道</div>
+                </div>
+                <div class="upgrade-row">
+                    <div class="upgrade-type">文档整理</div>
+                    <div class="upgrade-old">PM/策划大量时间整理</div>
+                    <div class="upgrade-new">小策划自动生成，人工确认即可</div>
+                </div>
+                <div class="upgrade-row">
+                    <div class="upgrade-type">测试管理</div>
+                    <div class="upgrade-old">手动分配、追进度</div>
+                    <div class="upgrade-new">小qa自动管理，PM只看Bug看板</div>
+                </div>
+                <div class="upgrade-row">
+                    <div class="upgrade-type">体验判断</div>
+                    <div class="upgrade-old">主观感受，难达成一致</div>
+                    <div class="upgrade-new">小用研用数据说话，GO/NO-GO有依据</div>
+                </div>
+                <div class="upgrade-row" style="background: rgba(233, 69, 96, 0.1); border-radius: 8px; padding: 16px;">
+                    <div class="upgrade-type" style="color: var(--accent);">PM核心工作</div>
+                    <div class="upgrade-old">信息收集 + 催进度</div>
+                    <div class="upgrade-new" style="font-weight: 700;">决策 + 风险处置 + 跨团队协调</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 九、落地实施路径 -->
+        <section id="roadmap">
+            <h2><span class="section-num">9</span>落地实施路径</h2>
+
+            <div class="roadmap">
+                <div class="roadmap-step">
+                    <div class="roadmap-num">1</div>
+                    <div class="roadmap-content">
+                        <div class="roadmap-header">
+                            <div class="roadmap-title">🤖 小pm上岗</div>
+                            <div class="roadmap-time">2-4周</div>
+                        </div>
+                        <div class="roadmap-desc">最快见效，每天都用得到</div>
+                        <ul class="roadmap-items">
+                            <li>接入 TAPD Webhook</li>
+                            <li>配置消息推送（飞书）</li>
+                            <li>实现每日站会摘要自动生成</li>
+                            <li>实现阻塞预警自动推送</li>
+                        </ul>
+                        <div class="roadmap-benefit">⚡ 预期收益：PM每天节省1小时信息收集时间</div>
+                    </div>
+                </div>
+
+                <div class="roadmap-step">
+                    <div class="roadmap-num">2</div>
+                    <div class="roadmap-content">
+                        <div class="roadmap-header">
+                            <div class="roadmap-title">🤖 小策划 + 小qa上岗</div>
+                            <div class="roadmap-time">1-2个月</div>
+                        </div>
+                        <div class="roadmap-desc">提升文档质量和测试效率</div>
+                        <ul class="roadmap-items">
+                            <li>建立关卡设计文档标准模板库</li>
+                            <li>接入文档平台（飞书文档）</li>
+                            <li>实现文档完整性自动检测</li>
+                            <li>实现测试用例基于设计文档自动生成</li>
+                            <li>实现Bug自动分级</li>
+                        </ul>
+                        <div class="roadmap-benefit">⚡ 预期收益：策划文档返工减少50%，测试准备时间减少60%</div>
+                    </div>
+                </div>
+
+                <div class="roadmap-step">
+                    <div class="roadmap-num">3</div>
+                    <div class="roadmap-content">
+                        <div class="roadmap-header">
+                            <div class="roadmap-title">🤖 小用研上岗</div>
+                            <div class="roadmap-time">2-3个月</div>
+                        </div>
+                        <div class="roadmap-desc">量化体验，结束"说不清楚"的打磨困境</div>
+                        <ul class="roadmap-items">
+                            <li>建立体验评分体系（维度定义+评分表）</li>
+                            <li>建立参数变更追踪日志</li>
+                            <li>实现评分趋势可视化</li>
+                            <li>接入内测反馈聚类分析</li>
+                        </ul>
+                        <div class="roadmap-benefit">⚡ 预期收益：打磨周期缩短30%，GO/NO-GO决策有数据依据</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 十、关键配置清单 -->
+        <section id="config">
+            <h2><span class="section-num">10</span>关键配置清单</h2>
+
+            <div class="card-grid">
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-icon">⚙️</div>
+                        <div>
+                            <div class="card-title">TAPD 配置</div>
+                        </div>
+                    </div>
+                    <ul class="card-list">
+                        <li><strong>Webhook URL</strong> - 用于小pm监听任务状态变更</li>
+                        <li><strong>Epic字段</strong> - 增加"关卡类型"字段</li>
+                        <li><strong>Story字段</strong> - 增加"所属管线"字段</li>
+                        <li><strong>Task字段</strong> - 增加"预估/实际工时"字段</li>
+                        <li><strong>自定义工作流</strong> - 7阶段状态流转</li>
+                        <li><strong>报表看板</strong> - 燃尽图、阻塞率统计</li>
+                    </ul>
+                </div>
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-icon">🔑</div>
+                        <div>
+                            <div class="card-title">Agent员工所需权限</div>
+                        </div>
+                    </div>
+                    <ul class="card-list">
+                        <li><strong>🤖 小策划</strong> - 文档读写、TAPD需求</li>
+                        <li><strong>🤖 小pm</strong> - TAPD全权限、消息推送</li>
+                        <li><strong>🤖 小用研</strong> - 评分表读写、消息通知</li>
+                        <li><strong>🤖 小qa</strong> - Bug读写、测试用例库</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <hr style="margin-top: 60px;">
+        <p style="text-align: center; color: var(--text-muted); font-size: 13px;">
+            文档版本：v1.0 | 下一步：确认第一步技术方案，小pm优先上岗
+        </p>
+    </main>
+
+    <script>
+        // 滚动监听，激活侧边栏链接
+        document.addEventListener('DOMContentLoaded', function() {
+            const sections = document.querySelectorAll('section[id], h3[id]');
+            const navLinks = document.querySelectorAll('.sidebar-nav a');
+
+            function updateActiveNav() {
+                let current = '';
+                sections.forEach(section => {
+                    const sectionTop = section.offsetTop;
+                    const sectionHeight = section.clientHeight;
+                    if (window.scrollY >= sectionTop - 100) {
+                        current = section.getAttribute('id');
+                    }
+                });
+
+                navLinks.forEach(link => {
+                    link.classList.remove('active');
+                    if (link.getAttribute('href') === '#' + current) {
+                        link.classList.add('active');
+                    }
+                });
+            }
+
+            window.addEventListener('scroll', updateActiveNav);
+            updateActiveNav();
+        });
+    </script>
+</body>
+</html>
